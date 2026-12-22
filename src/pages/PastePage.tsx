@@ -87,7 +87,7 @@ function PasteFlow({ request }: { request: GenerationRequest }) {
         exhausted: true,
       }).catch(() => undefined)
       setError(
-        "You've covered every idea in this source. Try a new source or a different focus, or replay your quizzes from History.",
+        "You've covered every idea in this source. Try a new source or a different focus, or replay your quizzes from My Quizzes.",
       )
       return
     }

@@ -123,7 +123,7 @@ function DialogBody({ quiz, onClose }: { quiz: Quiz; onClose: () => void }) {
             Download {quizFileName(quiz)}
           </button>
           <p className="text-muted mt-1 text-xs">
-            Open it later with “Import” on the History page.
+            Open it later with “Import” on the My Quizzes page.
           </p>
         </div>
 

@@ -8,6 +8,7 @@ import { celebrate } from '../lib/celebrate.ts'
 import { originOf, saveAttempt, saveQuiz } from '../features/history/db.ts'
 import { ShareDialog } from '../features/share/ShareDialog.tsx'
 import { CoveragePanel } from '../features/coverage/CoveragePanel.tsx'
+import { QuestionOrderToggle } from '../features/play/QuestionOrderToggle.tsx'
 import { useDocumentTitle } from '../lib/useDocumentTitle.ts'
 
 function headline(pct: number): string {
@@ -30,7 +31,7 @@ export function ResultsPage() {
   const correct = results?.answers.filter((a) => a.correct).length ?? 0
   const pct = total > 0 ? correct / total : 0
 
-  // Save the quiz and this attempt to History (idempotent: same attempt id on reload).
+  // Save the quiz and this attempt to My Quizzes (idempotent: same attempt id on reload).
   useEffect(() => {
     if (!results?.attemptId || !originOf(results.quiz)) return
     const { quiz, answers, questionIds, bestStreak, attemptId } = results
@@ -150,11 +151,12 @@ export function ResultsPage() {
             New quiz
           </Link>
         </div>
+        <QuestionOrderToggle quizId={quiz.id} className="mt-5 w-56 text-left" />
         {saved && (
           <p className="text-muted mt-4 text-xs" role="status">
             Saved to{' '}
-            <Link to="/history" className="text-brand underline">
-              History
+            <Link to="/my-quizzes" className="text-brand underline">
+              My Quizzes
             </Link>{' '}
             in this browser.
           </p>

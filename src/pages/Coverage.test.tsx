@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -79,8 +79,10 @@ describe('questions left in a source', () => {
     expect(await screen.findByText('Covered all 4 ideas in this source')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Next \d+ question/ })).not.toBeInTheDocument()
 
-    // History shows the same line on each quiz from this source.
-    await user.click(screen.getByRole('link', { name: 'History' }))
+    // My Quizzes shows the same line on each quiz from this source.
+    // The main menu link (results also links to it once the attempt is saved).
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    await user.click(within(nav).getByRole('link', { name: 'My Quizzes' }))
     await waitFor(() =>
       expect(screen.getAllByText('Covered all 4 ideas in this source')).toHaveLength(2),
     )

@@ -5,7 +5,7 @@ import { ThemeToggle } from '../components/ThemeToggle.tsx'
 
 const navItems = [
   { to: '/', label: 'Create', end: true },
-  { to: '/history', label: 'History', end: false },
+  { to: '/my-quizzes', label: 'My Quizzes', end: false },
   { to: '/settings', label: 'Settings', end: false },
 ]
 
