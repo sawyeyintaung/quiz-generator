@@ -38,6 +38,32 @@ describe('creating a quiz', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/settings'))
   })
 
+  it('plays a pasted ready-made quiz without an API key', async () => {
+    const user = userEvent.setup()
+    const router = renderAt('/')
+    await user.click(screen.getByRole('button', { name: /Paste quiz/ }))
+    expect(screen.getByRole('button', { name: 'Copy format prompt' })).toBeInTheDocument()
+    expect(screen.getByText(/"questions": \[/, { selector: 'pre' })).toBeInTheDocument()
+    expect(screen.queryByText('Quiz settings')).not.toBeVisible()
+    await user.click(screen.getByRole('button', { name: /Start quiz/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Paste a quiz to play.')
+
+    await user.click(screen.getByLabelText('Paste a ready-made quiz'))
+    await user.paste('not a quiz')
+    await user.click(screen.getByRole('button', { name: /Start quiz/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent("couldn't find any quiz questions")
+
+    await user.clear(screen.getByLabelText('Paste a ready-made quiz'))
+    await user.paste(
+      `{"title": "Volcano Quiz", "questions": [${tf(1, 'Most active volcanoes lie on the Ring of Fire.', true)}]}`,
+    )
+    await user.click(screen.getByRole('button', { name: /Start quiz/ }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/play'))
+    expect(
+      await screen.findByText(/Most active volcanoes lie on the Ring of Fire/),
+    ).toBeInTheDocument()
+  })
+
   it('validates pasted notes and warns when asking for too many questions', async () => {
     const user = userEvent.setup()
     renderAt('/')

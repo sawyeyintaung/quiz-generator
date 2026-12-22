@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { lazy, Suspense, useId, useMemo, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
   ArrowRightIcon,
+  ClipboardIcon,
   LinkIcon,
   NotesIcon,
   SparkIcon,
@@ -10,6 +11,11 @@ import {
   UploadIcon,
 } from '../components/icons.tsx'
 import { FileSource } from '../features/create/FileSource.tsx'
+import { MAX_PASTED_QUIZ_CHARS, quizFromPastedText } from '../features/create/pastedQuiz.ts'
+import { saveQuiz } from '../features/history/db.ts'
+import { quizFormatPrompt } from '../features/generate/prompts.ts'
+import { CopyButton } from '../features/paste/CopyButton.tsx'
+import type { PlayState } from '../features/quiz/navigation.ts'
 import { ModelPicker } from '../features/create/ModelPicker.tsx'
 import { SegmentedControl } from '../features/create/SegmentedControl.tsx'
 import { isWebUrl } from '../features/ai/fetchPrompt.ts'
@@ -49,6 +55,7 @@ const tabs: { id: SourceTab; label: string; hint: string; Icon: typeof TopicIcon
   { id: 'text', label: 'Notes', hint: 'Paste your study text', Icon: NotesIcon },
   { id: 'file', label: 'File', hint: 'PDF, Word or text', Icon: UploadIcon },
   { id: 'url', label: 'Link', hint: 'A web page', Icon: LinkIcon },
+  { id: 'quiz', label: 'Paste quiz', hint: 'Ready-made questions', Icon: ClipboardIcon },
 ]
 
 const typeSummary = (types: QuestionType[]) =>
@@ -69,9 +76,13 @@ export function CreatePage() {
   const pasteMode = settings.mode === 'paste'
   const [draft, setDraftState] = useState<Draft>(getDraft)
   const [submitted, setSubmitted] = useState(false)
+  const [quizError, setQuizError] = useState<string>()
+  const readyQuiz = draft.tab === 'quiz'
+  const formatRef = useRef<HTMLDetailsElement>(null)
   const ids = {
     topic: useId(),
     text: useId(),
+    quiz: useId(),
     focus: useId(),
     url: useId(),
     step1: useId(),
@@ -105,11 +116,15 @@ export function CreatePage() {
             : words < MIN_TEXT_WORDS
               ? `The selected part has only ${words} words. Choose more pages or another file.`
               : undefined
-          : !isWebUrl(draft.url)
-            ? 'Enter a web address starting with https://'
-            : urlUnsupported
-              ? "GPT can't read web pages. Switch to Claude or Gemini in Settings, or paste the page text."
-              : undefined
+          : draft.tab === 'quiz'
+            ? !draft.quizJson.trim()
+              ? 'Paste a quiz to play.'
+              : quizError
+            : !isWebUrl(draft.url)
+              ? 'Enter a web address starting with https://'
+              : urlUnsupported
+                ? "GPT can't read web pages. Switch to Claude or Gemini in Settings, or paste the page text."
+                : undefined
   const tooMany =
     (draft.tab === 'text' || draft.tab === 'file') &&
     words >= MIN_TEXT_WORDS &&
@@ -172,6 +187,18 @@ export function CreatePage() {
   function submit(e: FormEvent) {
     e.preventDefault()
     setSubmitted(true)
+    if (readyQuiz) {
+      if (!draft.quizJson.trim()) return
+      const result = quizFromPastedText(draft.quizJson)
+      if ('error' in result) {
+        setQuizError(result.error)
+        return
+      }
+      void saveQuiz(result.quiz, 'pasted').catch(() => undefined)
+      const playState: PlayState = { quiz: result.quiz, note: result.note }
+      navigate('/play', { state: playState })
+      return
+    }
     if (sourceError) return
     const range = draft.pageRange
     const source: GenerationRequest['source'] =
@@ -232,7 +259,7 @@ export function CreatePage() {
           </p>
         </div>
 
-        {!credentials && !pasteMode && (
+        {!credentials && !pasteMode && !readyQuiz && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -275,7 +302,7 @@ export function CreatePage() {
             <div
               role="group"
               aria-label="Source"
-              className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4"
+              className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5"
             >
               {tabs.map((t) => {
                 const active = draft.tab === t.id
@@ -364,6 +391,52 @@ export function CreatePage() {
                     </p>
                   )}
                 </>
+              ) : draft.tab === 'quiz' ? (
+                <>
+                  <div className="bg-bg border-border mb-4 rounded-2xl border p-4">
+                    <p className="text-sm font-semibold">Need a quiz in the right format?</p>
+                    <p className="text-muted mt-1 text-sm">
+                      Copy this prompt into Claude, ChatGPT or Gemini, fill in your topic and number
+                      of questions, then paste the reply below.
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <CopyButton
+                        text={quizFormatPrompt}
+                        label="Copy format prompt"
+                        onFail={() => {
+                          if (formatRef.current) formatRef.current.open = true
+                        }}
+                        className="border-brand text-brand hover:bg-brand/10 min-w-44 rounded-xl border-2 px-4 py-2 text-sm font-semibold"
+                      />
+                    </div>
+                    <details ref={formatRef} className="mt-3">
+                      <summary className="text-muted cursor-pointer text-sm">Show prompt</summary>
+                      <pre className="bg-surface border-border mt-2 max-h-64 overflow-auto rounded-xl border p-3 text-xs whitespace-pre-wrap">
+                        {quizFormatPrompt}
+                      </pre>
+                    </details>
+                  </div>
+                  <label htmlFor={ids.quiz} className="text-sm font-semibold">
+                    Paste a ready-made quiz
+                  </label>
+                  <textarea
+                    id={ids.quiz}
+                    value={draft.quizJson}
+                    onChange={(e) => {
+                      setDraft({ quizJson: e.target.value })
+                      setQuizError(undefined)
+                    }}
+                    maxLength={MAX_PASTED_QUIZ_CHARS}
+                    rows={8}
+                    spellCheck={false}
+                    placeholder={'{"title": "...", "questions": [ ... ]}'}
+                    className={`${field} resize-y py-3 font-mono text-xs leading-relaxed`}
+                  />
+                  <p className="text-muted mt-1 text-xs">
+                    Quiz JSON from Claude, ChatGPT, Gemini or a friend. Any number of questions, up
+                    to 100. Your questions are kept as written.
+                  </p>
+                </>
               ) : (
                 <>
                   <label htmlFor={ids.url} className="text-sm font-semibold">
@@ -394,7 +467,7 @@ export function CreatePage() {
               )}
             </div>
 
-            <div className="mt-5">
+            <div className="mt-5" hidden={readyQuiz}>
               <label htmlFor={ids.focus} className="text-sm font-semibold">
                 Focus on <span className="text-muted font-normal">(optional)</span>
               </label>
@@ -416,7 +489,7 @@ export function CreatePage() {
             </div>
           </section>
 
-          <section className={sectionCard} aria-labelledby={ids.step2}>
+          <section className={sectionCard} aria-labelledby={ids.step2} hidden={readyQuiz}>
             <div className="flex items-center gap-3">
               <span className={stepBadge} aria-hidden>
                 2
@@ -490,42 +563,53 @@ export function CreatePage() {
           </section>
 
           <div className="bg-text text-bg flex flex-col gap-4 rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between sm:pl-6">
-            <div className="min-w-0">
-              <p className="font-display font-bold">
-                {draft.count} questions ·{' '}
-                {difficulties.find((d) => d.id === draft.difficulty)?.label} ·{' '}
-                {typeSummary(draft.types)}
-              </p>
-              <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
-                <span className="opacity-80">
-                  {pasteMode
-                    ? 'Copy & paste with your subscription'
-                    : credentials
-                      ? null
-                      : 'No API key yet'}
-                </span>
-                {!pasteMode && credentials && (
-                  <ModelPicker
-                    provider={credentials.provider}
-                    apiKey={credentials.apiKey}
-                    model={credentials.model}
-                  />
-                )}
-                <span className="hidden opacity-80 sm:inline" aria-hidden>
-                  ·
-                </span>
-                <Link to="/settings" className="underline opacity-80 hover:opacity-100">
-                  {pasteMode ? 'Change' : credentials ? 'Provider & key' : 'Add one'}
-                </Link>
-              </p>
-            </div>
+            {readyQuiz ? (
+              <div className="min-w-0">
+                <p className="font-display font-bold">Ready-made quiz</p>
+                <p className="mt-1.5 text-sm opacity-80">No AI or API key needed.</p>
+              </div>
+            ) : (
+              <div className="min-w-0">
+                <p className="font-display font-bold">
+                  {draft.count} questions ·{' '}
+                  {difficulties.find((d) => d.id === draft.difficulty)?.label} ·{' '}
+                  {typeSummary(draft.types)}
+                </p>
+                <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+                  <span className="opacity-80">
+                    {pasteMode
+                      ? 'Copy & paste with your subscription'
+                      : credentials
+                        ? null
+                        : 'No API key yet'}
+                  </span>
+                  {!pasteMode && credentials && (
+                    <ModelPicker
+                      provider={credentials.provider}
+                      apiKey={credentials.apiKey}
+                      model={credentials.model}
+                    />
+                  )}
+                  <span className="hidden opacity-80 sm:inline" aria-hidden>
+                    ·
+                  </span>
+                  <Link to="/settings" className="underline opacity-80 hover:opacity-100">
+                    {pasteMode ? 'Change' : credentials ? 'Provider & key' : 'Add one'}
+                  </Link>
+                </p>
+              </div>
+            )}
             <motion.button
               type="submit"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               className="bg-accent hover:bg-accent-strong flex h-13 shrink-0 items-center justify-center gap-2.5 rounded-2xl px-6 text-base font-bold text-white"
             >
-              {pasteMode ? (
+              {readyQuiz ? (
+                <>
+                  Start quiz <ArrowRightIcon size={18} />
+                </>
+              ) : pasteMode ? (
                 <>
                   Get instructions <ArrowRightIcon size={18} />
                 </>

@@ -95,6 +95,14 @@ export async function saveQuiz(quiz: Quiz, origin = originOf(quiz)) {
   void requestPersistence()
 }
 
+export const MAX_TITLE_CHARS = 100
+
+/** Renames a saved quiz. Blank titles are ignored. */
+export async function renameQuiz(id: string, title: string) {
+  const clean = title.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE_CHARS)
+  if (clean) await db.quizzes.update(id, { title: clean })
+}
+
 export async function saveAttempt(attempt: Attempt) {
   await db.attempts.put(attempt)
 }

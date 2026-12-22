@@ -1,11 +1,14 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useRef, useState, type DragEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { READY_QUIZ_PROVIDER } from '../features/create/pastedQuiz.ts'
 import {
   deleteQuiz,
   exportHistory,
   importHistory,
   isHistoryBackup,
+  MAX_TITLE_CHARS,
+  renameQuiz,
   saveQuiz,
   useHistory,
   type HistoryEntry,
@@ -244,8 +247,30 @@ function HistoryCard({
 }) {
   const { quiz, best, last, attempts } = entry
   const [confirming, setConfirming] = useState(false)
+  const [renaming, setRenaming] = useState(false)
+  const [title, setTitle] = useState(quiz.title)
+  // A ready-made quiz has no chosen difficulty, so describe its question types instead.
+  const types = new Set(quiz.questions.map((q) => q.type))
+  const kind =
+    quiz.provider === READY_QUIZ_PROVIDER
+      ? types.size > 1
+        ? 'Mixed types'
+        : types.has('true_false')
+          ? 'True / false'
+          : 'Multiple choice'
+      : quiz.settings.difficulty[0].toUpperCase() + quiz.settings.difficulty.slice(1)
+
+  function startRename() {
+    setTitle(quiz.title)
+    setRenaming(true)
+  }
+
+  function saveRename() {
+    setRenaming(false)
+    if (title.trim() && title.trim() !== quiz.title) void renameQuiz(quiz.id, title)
+  }
   const missed = last?.answers.filter((a) => !a.correct).map((a) => a.questionId) ?? []
-  const label = originLabel[quiz.origin]
+  const label = quiz.provider === READY_QUIZ_PROVIDER ? 'Pasted quiz' : originLabel[quiz.origin]
   const pct = (a: { correct: number; total: number }) =>
     a.total ? Math.round((a.correct / a.total) * 100) : 0
 
@@ -258,18 +283,53 @@ function HistoryCard({
       className="border-border bg-surface overflow-hidden rounded-2xl border p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="font-semibold">
-            {quiz.title}
-            {label && (
-              <span className="bg-brand/10 text-brand ml-2 rounded-full px-2 py-0.5 align-middle text-xs font-medium">
-                {label}
-              </span>
-            )}
-          </h2>
+        <div className="min-w-0 flex-1">
+          {renaming ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                saveRename()
+              }}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <input
+                aria-label="Quiz title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setRenaming(false)
+                }}
+                maxLength={MAX_TITLE_CHARS}
+                autoFocus
+                className="border-border bg-bg focus:border-brand min-w-0 flex-1 rounded-lg border-2 px-2 py-1 font-semibold outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!title.trim()}
+                className="bg-accent hover:bg-accent-strong rounded-lg px-3 py-1 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={() => setRenaming(false)}
+                className="text-muted hover:text-text px-1 text-sm font-medium"
+              >
+                Cancel
+              </button>
+            </form>
+          ) : (
+            <h2 className="font-semibold">
+              {quiz.title}
+              {label && (
+                <span className="bg-brand/10 text-brand ml-2 rounded-full px-2 py-0.5 align-middle text-xs font-medium">
+                  {label}
+                </span>
+              )}
+            </h2>
+          )}
           <p className="text-muted mt-0.5 text-sm">
-            {quiz.questions.length} question{quiz.questions.length === 1 ? '' : 's'} ·{' '}
-            {quiz.settings.difficulty[0].toUpperCase() + quiz.settings.difficulty.slice(1)} ·{' '}
+            {quiz.questions.length} question{quiz.questions.length === 1 ? '' : 's'} · {kind} ·{' '}
             {dateFormat.format(new Date(quiz.savedAt))}
           </p>
           {quiz.settings.focus && (
@@ -318,6 +378,13 @@ function HistoryCard({
           className="border-border hover:border-brand rounded-lg border-2 px-3 py-1 font-semibold"
         >
           Share
+        </button>
+        <button
+          type="button"
+          onClick={startRename}
+          className="border-border hover:border-brand rounded-lg border-2 px-3 py-1 font-semibold"
+        >
+          Rename
         </button>
         {confirming ? (
           <span className="ml-auto flex items-center gap-2">

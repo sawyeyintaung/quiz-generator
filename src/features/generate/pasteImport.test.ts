@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mc, tf } from '../../test/fakeClient.ts'
+import { MAX_SHARED_QUESTIONS } from '../share/shareFormat.ts'
 import { parsePastedReply } from './pasteImport.ts'
 import { pastePrompt } from './prompts.ts'
 import type { GenerationRequest } from './types.ts'
@@ -30,13 +31,29 @@ describe('parsePastedReply', () => {
     expect(parsePastedReply(`${q1}\n${q2}\n${q3}`, req).questions).toHaveLength(3)
   })
 
-  it('counts duplicates, invalid and extra questions', () => {
+  it('counts duplicates and invalid questions', () => {
     const dup = mc(4, 'What is magma called once at the surface?', 'Lava', ['Ash', 'Tuff', 'Glass'])
     const bad = '{"type": "multiple_choice", "prompt": "x", "options": ["a"]}'
-    const extra = tf(5, 'Volcanoes only exist on Earth.', false)
-    const r = parsePastedReply(wrap(q1, dup, bad, q2, q3, extra), req)
+    const r = parsePastedReply(wrap(q1, dup, bad, q2, q3), req)
     expect(r.questions).toHaveLength(3)
-    expect(r.skipped).toEqual({ invalid: 1, duplicates: 1, extra: 1 })
+    expect(r.skipped).toEqual({ invalid: 1, duplicates: 1, extra: 0 })
+  })
+
+  it('keeps more questions than were picked, up to the import limit', () => {
+    // Unique made-up words per question, so none look like duplicates.
+    const word = (n: number) =>
+      n.toString(26).replace(/./g, (c) => 'abcdefghijklmnopqrstuvwxyz'[parseInt(c, 26)])
+    const many = Array.from({ length: MAX_SHARED_QUESTIONS + 5 }, (_, i) =>
+      tf(
+        i + 1,
+        `${word(i * 7919 + 1000)} ${word(i * 104729 + 50000)} ${word(i * 31 + 700)}?`,
+        true,
+      ),
+    )
+    const r = parsePastedReply(wrap(...many), req) // req.count is 3
+    expect(r.skipped.duplicates).toBe(0)
+    expect(r.questions).toHaveLength(MAX_SHARED_QUESTIONS)
+    expect(r.skipped.extra).toBe(5)
   })
 
   it('returns nothing for text without questions', () => {

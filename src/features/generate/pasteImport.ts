@@ -1,5 +1,6 @@
 import type { Question } from '../quiz/schema.ts'
-import { isDuplicate } from './dedupe.ts'
+import { MAX_SHARED_QUESTIONS } from '../share/shareFormat.ts'
+import { isDuplicate, normalize } from './dedupe.ts'
 import { toQuestion } from './modelQuestion.ts'
 import type { GenerationRequest } from './types.ts'
 
@@ -70,12 +71,23 @@ function extract(text: string): Extracted {
  * Reads a reply pasted from Claude, ChatGPT or Gemini. Accepts a JSON object
  * with `questions`, a bare array, or JSON Lines, with or without code fences and
  * surrounding commentary. Every question gets the same checks as API-generated ones.
+ *
+ * The learner may ask their AI app for more questions than they picked on the
+ * Create page, so every unique question is kept, up to the same limit as imports.
+ *
+ * `fuzzyDedupe: false` drops only exact repeats: for quizzes a person put together,
+ * where similar-sounding questions are deliberate.
  */
 export function parsePastedReply(
   text: string,
   req: GenerationRequest,
   random: () => number = Math.random,
+  { fuzzyDedupe = true }: { fuzzyDedupe?: boolean } = {},
 ): PasteResult {
+  const repeated = (q: Question) =>
+    fuzzyDedupe
+      ? isDuplicate(q, questions)
+      : questions.some((e) => normalize(e.prompt) === normalize(q.prompt))
   const { title, totalIdeas, items } = extract(text)
   const questions: Question[] = []
   const concepts: string[] = []
@@ -88,8 +100,8 @@ export function parsePastedReply(
     }
     const q = toQuestion(item as Record<string, unknown>, `q${questions.length + 1}`, req, random)
     if (!q) skipped.invalid++
-    else if (isDuplicate(q, questions)) skipped.duplicates++
-    else if (questions.length >= req.count) skipped.extra++
+    else if (repeated(q)) skipped.duplicates++
+    else if (questions.length >= MAX_SHARED_QUESTIONS) skipped.extra++
     else {
       questions.push(q)
       const label = (item as Record<string, unknown>).concept
