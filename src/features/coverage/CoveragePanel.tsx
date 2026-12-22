@@ -36,7 +36,7 @@ type Props = { sourceId: string | undefined; compact?: boolean }
 
 /**
  * How much of a source has been quizzed, with a button for the next batch (no repeats).
- * `compact` is the one-line version for History cards.
+ * `compact` is the one-line version for My Quizzes cards.
  */
 export function CoveragePanel({ sourceId, compact = false }: Props) {
   const source = useSource(sourceId)
@@ -111,7 +111,7 @@ export function CoveragePanel({ sourceId, compact = false }: Props) {
       <p className="mt-3 text-sm font-semibold">{summary(coverage)}</p>
       {coverage.exhausted ? (
         <p className="text-muted mt-1 text-sm">
-          Every idea has been quizzed. Replay or retry your quizzes from History.
+          Every idea has been quizzed. Replay or retry your quizzes from My Quizzes.
         </p>
       ) : (
         <p className="text-muted mt-1 text-xs">

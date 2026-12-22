@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { quizKindLabel } from '../create/pastedQuiz.ts'
 import { useHistory } from './db.ts'
 
 /** "Continue learning": the three most recent quizzes, for the Create page side column. */
@@ -24,9 +25,7 @@ export default function RecentQuizzes() {
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-bold">{quiz.title}</span>
                     <span className="text-muted block text-xs">
-                      {quiz.questions.length} questions ·{' '}
-                      {quiz.settings.difficulty[0].toUpperCase() +
-                        quiz.settings.difficulty.slice(1)}
+                      {quiz.questions.length} questions · {quizKindLabel(quiz)}
                     </span>
                   </span>
                   <span className="text-brand shrink-0 text-sm font-bold">
@@ -37,10 +36,10 @@ export default function RecentQuizzes() {
             ))}
           </ul>
           <Link
-            to="/history"
+            to="/my-quizzes"
             className="text-brand mt-3 inline-block text-sm font-semibold underline"
           >
-            See all history
+            See all my quizzes
           </Link>
         </>
       )}

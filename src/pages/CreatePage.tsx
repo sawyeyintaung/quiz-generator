@@ -65,7 +65,7 @@ const typeSummary = (types: QuestionType[]) =>
       ? 'True / false'
       : 'Multiple choice'
 
-// History code loads only when this side panel renders (keeps the first download small).
+// My Quizzes code loads only when this side panel renders (keeps the first download small).
 const RecentQuizzes = lazy(() => import('../features/history/RecentQuizzes.tsx'))
 
 export function CreatePage() {
