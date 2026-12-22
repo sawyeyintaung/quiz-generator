@@ -7,6 +7,7 @@ import { requestLabel } from '../features/generate/source.ts'
 import type { GenerationRequest } from '../features/generate/types.ts'
 import { CopyButton } from '../features/paste/CopyButton.tsx'
 import { recordCoverage, saveQuiz } from '../features/history/db.ts'
+import { MAX_SHARED_QUESTIONS } from '../features/share/shareFormat.ts'
 import { newId } from '../lib/id.ts'
 import type { PlayState } from '../features/quiz/navigation.ts'
 import type { Quiz } from '../features/quiz/schema.ts'
@@ -100,7 +101,8 @@ function PasteFlow({ request }: { request: GenerationRequest }) {
     const skippedParts = [
       duplicates && `${duplicates} duplicate${duplicates === 1 ? '' : 's'}`,
       invalid && `${invalid} unreadable question${invalid === 1 ? '' : 's'}`,
-      extra && `${extra} extra question${extra === 1 ? '' : 's'}`,
+      extra &&
+        `${extra} question${extra === 1 ? '' : 's'} over the ${MAX_SHARED_QUESTIONS}-question limit`,
     ].filter(Boolean)
     const made = result.questions.length
     const notes = [

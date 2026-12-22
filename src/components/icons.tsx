@@ -50,6 +50,14 @@ export const LinkIcon = (p: IconProps) => (
   </Icon>
 )
 
+export const ClipboardIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 4h6v3H9z" />
+    <path d="M9 5H6v15h12V5h-3" />
+    <path d="M9 12l2 2 4-4" />
+  </Icon>
+)
+
 export const CloseIcon = (p: IconProps) => (
   <Icon strokeWidth={2.2} {...p}>
     <path d="M6 6l12 12M18 6L6 18" />

@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { routes } from '../app/routes.tsx'
-import { db } from '../features/history/db.ts'
+import { READY_QUIZ_PROVIDER } from '../features/create/pastedQuiz.ts'
+import { db, saveQuiz } from '../features/history/db.ts'
 import { demoQuiz } from '../features/quiz/demoQuiz.ts'
 import { correctAnswerText, type Quiz } from '../features/quiz/schema.ts'
 import { encodeQuizForLink, toSharedQuiz } from '../features/share/shareFormat.ts'
@@ -44,6 +45,26 @@ describe('history and sharing', () => {
     await user.click(within(card).getByRole('button', { name: 'Delete' }))
     await user.click(within(card).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('No quizzes yet')).toBeInTheDocument()
+  })
+
+  it('shows a ready-made quiz as mixed types and renames it', async () => {
+    await saveQuiz({ ...quiz, id: 'ready-1', provider: READY_QUIZ_PROVIDER }, 'pasted')
+    const user = userEvent.setup()
+    renderAt('/history')
+    const card = (await screen.findByRole('heading', { name: /^Planets 101/ })).closest('li')!
+    const types = new Set(quiz.questions.map((q) => q.type))
+    expect(card).toHaveTextContent(types.size > 1 ? 'Mixed types' : /Multiple choice|True \/ false/)
+    expect(card).not.toHaveTextContent('Medium')
+    expect(within(card).getByText('Pasted quiz')).toBeInTheDocument()
+
+    await user.click(within(card).getByRole('button', { name: 'Rename' }))
+    const input = within(card).getByLabelText('Quiz title')
+    await user.clear(input)
+    await user.type(input, 'React interview prep{Enter}')
+    expect(
+      await screen.findByRole('heading', { name: /^React interview prep/ }),
+    ).toBeInTheDocument()
+    expect((await db.quizzes.get('ready-1'))?.title).toBe('React interview prep')
   })
 
   it('rejects a file that is not a quiz', async () => {

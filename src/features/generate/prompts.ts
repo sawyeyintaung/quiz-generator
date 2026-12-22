@@ -136,6 +136,31 @@ const TF_EXAMPLE =
   '{"concept": "short label, at most 6 words", "type": "true_false", "prompt": "...", "answer": true, "explanation": "..."}'
 
 /**
+ * Format instructions for the Create page's "Paste quiz" tab: the learner adds their
+ * own topic or material and number of questions, and pastes the JSON reply back.
+ */
+export const quizFormatPrompt = `Write a quiz in the format below. Use my topic or material, and the number of questions I ask for (at most 100). Put my request here:
+
+<request>
+Topic or material: ...
+Number of questions: ...
+Difficulty: easy, medium or hard
+</request>
+
+Each question tests one distinct idea. Use mostly multiple choice questions, with about one in three as true/false, unless I ask otherwise.
+
+${QUESTION_RULES}
+
+Reply with only one JSON code block in exactly this shape, and nothing else. Do not create or edit files, and do not run any tools or commands. "correctIndex" is the position (0 to 3) of the correct option.
+
+\`\`\`json
+{"title": "short quiz title, at most 60 characters", "questions": [
+${MC_EXAMPLE},
+${TF_EXAMPLE}
+]}
+\`\`\``
+
+/**
  * One self-contained prompt for copy & paste mode: the learner pastes it into
  * Claude, ChatGPT or Gemini and pastes the JSON reply back into the app.
  */
