@@ -10,6 +10,23 @@ export const MAX_PASTED_QUIZ_CHARS = 200_000
 /** Marks quizzes from the Paste quiz tab: their difficulty was never chosen. */
 export const READY_QUIZ_PROVIDER = 'pasted-quiz'
 
+/**
+ * The short description shown next to a quiz's question count: its difficulty, or for a
+ * ready-made quiz (no chosen difficulty) its question types.
+ */
+export function quizKindLabel(quiz: Pick<Quiz, 'provider' | 'questions' | 'settings'>): string {
+  if (quiz.provider !== READY_QUIZ_PROVIDER) {
+    const d = quiz.settings.difficulty
+    return d[0].toUpperCase() + d.slice(1)
+  }
+  const types = new Set(quiz.questions.map((q) => q.type))
+  return types.size > 1
+    ? 'Mixed types'
+    : types.has('true_false')
+      ? 'True / false'
+      : 'Multiple choice'
+}
+
 export type PastedQuizResult = { quiz: Quiz; note?: string } | { error: string }
 
 // Pasted questions are accepted whatever their type, count or difficulty.

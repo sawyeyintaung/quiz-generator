@@ -15,7 +15,8 @@ describe('app routes', () => {
     ['/', 'Create a quiz'],
     ['/play', 'No quiz loaded'],
     ['/results', 'Results'],
-    ['/history', 'History'],
+    ['/my-quizzes', 'My Quizzes'],
+    ['/history', 'My Quizzes'], // old address redirects
     ['/settings', 'Settings'],
     ['/does-not-exist', 'Page not found'],
   ])('renders %s', async (path, heading) => {
@@ -28,10 +29,10 @@ describe('app routes', () => {
     const router = renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
 
-    await user.click(within(nav).getByRole('link', { name: 'History' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/history'))
+    await user.click(within(nav).getByRole('link', { name: 'My Quizzes' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/my-quizzes'))
     await waitFor(() =>
-      expect(within(nav).getByRole('link', { name: 'History' })).toHaveAttribute(
+      expect(within(nav).getByRole('link', { name: 'My Quizzes' })).toHaveAttribute(
         'aria-current',
         'page',
       ),

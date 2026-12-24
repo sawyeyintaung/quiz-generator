@@ -1,8 +1,19 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../app/routes.tsx'
+import {
+  getSettings,
+  resetSettingsForTests,
+  updateSettings,
+} from '../features/settings/settingsStore.ts'
+import {
+  forgetQuizShuffle,
+  resetQuestionOrderForTests,
+  setQuizShuffle,
+  shouldShuffle,
+} from '../features/play/questionOrder.ts'
 import { demoQuiz } from '../features/quiz/demoQuiz.ts'
 import { correctAnswerText } from '../features/quiz/schema.ts'
 
@@ -15,6 +26,53 @@ function renderDemo() {
 async function nextQuestion(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: /next question|see results/i }))
 }
+
+describe('question order', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    updateSettings({ shuffleQuestions: false })
+    forgetQuizShuffle(demoQuiz.id)
+  })
+
+  it('a quiz’s own choice overrides the default', async () => {
+    updateSettings({ shuffleQuestions: false })
+    setQuizShuffle(demoQuiz.id, true)
+    expect(shouldShuffle(demoQuiz.id)).toBe(true)
+    expect(shouldShuffle('another-quiz')).toBe(false)
+    resetQuestionOrderForTests() // still there after a reload
+    expect(shouldShuffle(demoQuiz.id)).toBe(true)
+
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    renderDemo()
+    expect(
+      await screen.findByRole('heading', { name: demoQuiz.questions[1].prompt }),
+    ).toBeInTheDocument()
+  })
+
+  it('follows the default when a quiz has no choice of its own', async () => {
+    const first = render(
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/play?demo'] })} />,
+    )
+    expect(
+      await screen.findByRole('heading', { name: demoQuiz.questions[0].prompt }),
+    ).toBeInTheDocument()
+    first.unmount()
+
+    updateSettings({ shuffleQuestions: true })
+    // With random() = 0, Fisher–Yates moves the second question to the front.
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    renderDemo()
+    expect(
+      await screen.findByRole('heading', { name: demoQuiz.questions[1].prompt }),
+    ).toBeInTheDocument()
+  })
+
+  it('remembers the default', () => {
+    updateSettings({ shuffleQuestions: true })
+    resetSettingsForTests()
+    expect(getSettings().shuffleQuestions).toBe(true)
+  })
+})
 
 describe('playing a quiz', () => {
   it('shows feedback and the explanation after answering', async () => {

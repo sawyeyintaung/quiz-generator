@@ -18,6 +18,8 @@ import {
 } from '../features/generate/generationStore.ts'
 import { providers, suggestedReplacement } from '../features/ai/providers.ts'
 import { newId } from '../lib/id.ts'
+import { shuffled } from '../lib/shuffle.ts'
+import { shouldShuffle } from '../features/play/questionOrder.ts'
 import { useDocumentTitle } from '../lib/useDocumentTitle.ts'
 import { decodeQuizFromLink, ShareError } from '../features/share/shareFormat.ts'
 import { demoQuiz } from '../features/quiz/demoQuiz.ts'
@@ -188,9 +190,18 @@ type SessionProps = {
 
 const difficultyLabel = { easy: 'Easy', medium: 'Medium', hard: 'Hard' } as const
 
-function PlaySession({ quiz, questions, complete, total = questions.length, note }: SessionProps) {
+function PlaySession({
+  quiz,
+  questions: given,
+  complete,
+  total = given.length,
+  note,
+}: SessionProps) {
   const navigate = useNavigate()
   useDocumentTitle(quiz.title)
+  // Chosen once per run. A quiz still being written plays in the order questions arrive.
+  const [order] = useState(() => (complete && shouldShuffle(quiz.id) ? shuffled(given) : undefined))
+  const questions = order ?? given
   const [state, dispatch] = useReducer(sessionReducer, undefined, createSession)
   // One id per run, so saving the attempt is idempotent (reloads, double effects).
   const [attemptId] = useState(newId)
@@ -203,7 +214,8 @@ function PlaySession({ quiz, questions, complete, total = questions.length, note
     if (!outOfQuestions) return
     // Generation ended while the player was waiting for another question.
     const results: ResultsState = {
-      quiz: { ...quiz, questions },
+      // Save the whole quiz in its written order, not a shuffled run or a retry subset.
+      quiz: quiz.questions.length >= given.length ? quiz : { ...quiz, questions: given },
       questionIds: questions.map((q) => q.id),
       answers: state.answers,
       bestStreak: state.bestStreak,
@@ -211,7 +223,17 @@ function PlaySession({ quiz, questions, complete, total = questions.length, note
       attemptId,
     }
     navigate('/results', { state: results, replace: true })
-  }, [outOfQuestions, quiz, questions, state.answers, state.bestStreak, note, attemptId, navigate])
+  }, [
+    outOfQuestions,
+    quiz,
+    given,
+    questions,
+    state.answers,
+    state.bestStreak,
+    note,
+    attemptId,
+    navigate,
+  ])
 
   return (
     <section>

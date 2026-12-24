@@ -12,6 +12,7 @@ import {
   useSettings,
 } from '../features/settings/settingsStore.ts'
 import { useDocumentTitle } from '../lib/useDocumentTitle.ts'
+import { DefaultQuestionOrderToggle } from '../features/play/QuestionOrderToggle.tsx'
 
 type TestState =
   | { status: 'idle' }
@@ -312,6 +313,15 @@ export function SettingsPage() {
           ))}
         </div>
       </fieldset>
+
+      <div className="border-border bg-surface mt-6 rounded-2xl border p-5 sm:p-6">
+        <h2 className="font-semibold">Playing</h2>
+        <DefaultQuestionOrderToggle className="mt-3 w-60" />
+        <p className="text-muted mt-2 text-sm">
+          For quizzes you haven&apos;t set yourself. Change one quiz&apos;s order on its card or
+          after playing it. A quiz still being written always plays in order.
+        </p>
+      </div>
 
       <div className="border-border bg-surface mt-6 rounded-2xl border p-5 sm:p-6">
         <h2 className="font-semibold">Privacy</h2>

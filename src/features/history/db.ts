@@ -2,6 +2,7 @@ import { Dexie, type EntityTable } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { z } from 'zod'
 import type { GenerationRequest } from '../generate/types.ts'
+import { forgetQuizShuffle } from '../play/questionOrder.ts'
 import { quizSchema, type AnswerValue, type Quiz } from '../quiz/schema.ts'
 
 /** How a quiz got into this browser. */
@@ -117,6 +118,7 @@ export async function deleteQuiz(id: string) {
       await db.sources.delete(sourceId)
     }
   })
+  forgetQuizShuffle(id)
 }
 
 export type HistoryEntry = {
@@ -233,7 +235,7 @@ export function isHistoryBackup(value: unknown): boolean {
 /** Merges a backup into this browser's history. Returns how many quizzes were imported. */
 export async function importHistory(value: unknown): Promise<number> {
   const result = backupSchema.safeParse(value)
-  if (!result.success) throw new Error('This history backup is damaged or from an unknown version.')
+  if (!result.success) throw new Error('This backup is damaged or from an unknown version.')
   const { quizzes, attempts, sources = [] } = result.data
   await db.transaction('rw', db.quizzes, db.attempts, db.sources, async () => {
     await db.quizzes.bulkPut(quizzes)

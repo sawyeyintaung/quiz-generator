@@ -17,6 +17,8 @@ export type Settings = {
   rememberKeys: boolean
   /** Automatically ask the AI for focus-area suggestions (uses a little of the user's credit). */
   autoSuggest: boolean
+  /** Play finished quizzes in a new random order each time, instead of as written. */
+  shuffleQuestions: boolean
 }
 
 const PREFS_KEY = 'qg.settings.v1'
@@ -33,6 +35,7 @@ const defaultSettings: Settings = {
   keys: {},
   rememberKeys: false,
   autoSuggest: true,
+  shuffleQuestions: false,
 }
 
 // Storage can be unavailable (private mode, blocked site data); never let that break the app.
@@ -86,6 +89,7 @@ function load(): Settings {
     models,
     rememberKeys,
     autoSuggest: prefs?.autoSuggest !== false,
+    shuffleQuestions: prefs?.shuffleQuestions === true,
     keys: cleanKeys(read(rememberKeys ? local : session, KEYS_KEY)),
   }
 }
@@ -97,6 +101,7 @@ function persist(s: Settings) {
     models: s.models,
     rememberKeys: s.rememberKeys,
     autoSuggest: s.autoSuggest,
+    shuffleQuestions: s.shuffleQuestions,
   })
   const hasKeys = Object.keys(s.keys).length > 0
   // Keys live in exactly one place, and never in localStorage unless the user opted in.
