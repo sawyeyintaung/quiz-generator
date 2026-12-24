@@ -25,7 +25,7 @@ export function RichText({ text }: { text: string }) {
           return (
             <code
               key={i}
-              className="border-border bg-bg rounded-md border px-1.5 py-0.5 font-mono text-[0.85em] font-medium tracking-normal break-words"
+              className="border-border bg-bg rounded-md border px-1.5 py-0.5 font-mono text-[0.85em] font-medium tracking-normal break-words box-decoration-clone"
             >
               {segment.text}
             </code>
