@@ -89,3 +89,84 @@ body {
 .theme-switching *::after {
   transition: none !important;
 }
+
+/* Syntax highlighting for code in questions (highlight.js classes). Colours meet 4.5:1 on bg. */
+:root {
+  --code-keyword: #7c1fd1;
+  --code-string: #0f7037;
+  --code-number: #a14600;
+  --code-comment: #6b6b80;
+  --code-title: #1d4ed8;
+  --code-type: #9a3412;
+  --code-attr: #b4235a;
+}
+:root[data-theme='dark'] {
+  --code-keyword: #c4a5ff;
+  --code-string: #86efac;
+  --code-number: #fdba74;
+  --code-comment: #9a9ab3;
+  --code-title: #93c5fd;
+  --code-type: #fcd34d;
+  --code-attr: #f9a8d4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --code-keyword: #c4a5ff;
+    --code-string: #86efac;
+    --code-number: #fdba74;
+    --code-comment: #9a9ab3;
+    --code-title: #93c5fd;
+    --code-type: #fcd34d;
+    --code-attr: #f9a8d4;
+  }
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-doctag,
+.hljs-meta .hljs-keyword {
+  color: var(--code-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-template-tag {
+  color: var(--code-string);
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-variable.constant_ {
+  color: var(--code-number);
+}
+.hljs-comment,
+.hljs-quote,
+.hljs-meta {
+  color: var(--code-comment);
+  font-style: italic;
+}
+.hljs-title,
+.hljs-section,
+.hljs-name {
+  color: var(--code-title);
+}
+.hljs-type,
+.hljs-built_in,
+.hljs-title.class_,
+.hljs-selector-class {
+  color: var(--code-type);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-selector-id,
+.hljs-deletion {
+  color: var(--code-attr);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 700;
+}

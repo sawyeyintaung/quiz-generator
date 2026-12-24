@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { ScoreRing } from '../features/results/ScoreRing.tsx'
 import { readResultsState, type PlayState } from '../features/quiz/navigation.ts'
 import { answerText, correctAnswerText } from '../features/quiz/schema.ts'
+import { RichText } from '../features/quiz/RichText.tsx'
 import { celebrate } from '../lib/celebrate.ts'
 import { originOf, saveAttempt, saveQuiz } from '../features/history/db.ts'
 import { ShareDialog } from '../features/share/ShareDialog.tsx'
@@ -179,16 +180,20 @@ export function ResultsPage() {
                   variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } }}
                   className="border-border bg-surface rounded-xl border p-4"
                 >
-                  <p className="font-semibold">{question.prompt}</p>
+                  <p className="font-semibold">
+                    <RichText text={question.prompt} />
+                  </p>
                   <p className="mt-2 text-sm">
                     <span className="text-wrong font-medium">Your answer:</span>{' '}
-                    {answerText(question, answer.value)}
+                    <RichText text={answerText(question, answer.value)} />
                   </p>
                   <p className="text-sm">
                     <span className="text-correct font-medium">Correct answer:</span>{' '}
-                    {correctAnswerText(question)}
+                    <RichText text={correctAnswerText(question)} />
                   </p>
-                  <p className="text-muted mt-2 text-sm leading-relaxed">{question.explanation}</p>
+                  <p className="text-muted mt-2 text-sm leading-relaxed">
+                    <RichText text={question.explanation} />
+                  </p>
                 </motion.li>
               ) : null,
             )}

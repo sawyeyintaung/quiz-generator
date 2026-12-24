@@ -26,6 +26,21 @@ describe('parsePastedReply', () => {
     expect(r.skipped).toEqual({ invalid: 0, duplicates: 0, extra: 0 })
   })
 
+  it('reads a fenced reply whose questions contain fenced code', () => {
+    const code = JSON.stringify({
+      concept: 'loops',
+      type: 'multiple_choice',
+      prompt: 'What does this print?\n```python\nfor i in range(2):\n    print(i)\n```',
+      options: ['0 1', '1 2', '0 1 2', 'Nothing'],
+      correctIndex: 0,
+      explanation: '`range(2)` gives 0 and 1.',
+    })
+    const reply = `Sure!\n\n\`\`\`json\n${wrap(code, q2)}\n\`\`\`\n\nTip: empty dicts are written {}.`
+    const r = parsePastedReply(reply, req)
+    expect(r.questions).toHaveLength(2)
+    expect(r.questions[0].prompt).toContain('```python\nfor i in range(2):\n    print(i)\n```')
+  })
+
   it('reads a bare array and JSON Lines', () => {
     expect(parsePastedReply(`[${q1},${q2}]`, req).questions).toHaveLength(2)
     expect(parsePastedReply(`${q1}\n${q2}\n${q3}`, req).questions).toHaveLength(3)

@@ -2,7 +2,7 @@ import type { QuestionType } from '../quiz/schema.ts'
 import type { Difficulty, GenerationRequest } from './types.ts'
 
 /** Bump when prompts change meaningfully, so stored quizzes record which version made them. */
-export const PROMPT_VERSION = 1
+export const PROMPT_VERSION = 2
 
 export const SYSTEM_PROMPT = `You write quiz questions that help self-learners check their understanding.
 
@@ -103,7 +103,8 @@ const QUESTION_RULES = `Rules:
 - True/false: the statement must be clearly true or clearly false. Use a mix of true and false answers.
 - Every question tests its own concept. No two questions may ask the same thing, and a true/false question must not restate another question's answer.
 - explanation: one or two sentences explaining why the correct answer is right.
-- Write each prompt so it stands on its own: do not mention "the text", "the source", or "the passage".`
+- Write each prompt so it stands on its own: do not mention "the text", "the source", or "the passage".
+- Code: when a prompt, option or explanation shows code, format it as Markdown. Wrap short code (a name, keyword or one-line expression) in single backticks, like \`len(items)\`. Put a snippet of more than one line in a fenced block with its language, like \`\`\`python\\n...\\n\`\`\`, on its own lines. Keep the original indentation. Inside JSON strings, write each line break as \\n.`
 
 export function writePrompt(
   req: GenerationRequest,

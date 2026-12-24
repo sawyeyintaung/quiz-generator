@@ -18,6 +18,11 @@ export type PasteResult = {
 /** Candidate JSON texts, most likely first: fenced blocks, the whole reply, then the outer braces. */
 function candidates(text: string): string[] {
   const found: string[] = []
+  // Fences on their own lines first: questions may hold ``` code inside their JSON strings,
+  // which never starts a line, so this pairs the outer fences correctly.
+  for (const m of text.matchAll(/^[ \t]*```[\w-]*[ \t]*\n([\s\S]*?)\n[ \t]*```/gim)) {
+    found.push(m[1].trim())
+  }
   for (const m of text.matchAll(/```(?:json)?\s*\n?([\s\S]*?)```/gi)) found.push(m[1].trim())
   found.push(text.trim())
   const start = text.search(/[[{]/)

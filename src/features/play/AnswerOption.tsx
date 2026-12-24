@@ -1,5 +1,6 @@
 import { motion, type TargetAndTransition, type Variants } from 'framer-motion'
 import { forwardRef } from 'react'
+import { RichText } from '../quiz/RichText.tsx'
 
 export type OptionStatus = 'idle' | 'picked-correct' | 'picked-wrong' | 'reveal-correct' | 'dimmed'
 
@@ -53,7 +54,7 @@ export const AnswerOption = forwardRef<HTMLButtonElement, Props>(function Answer
         : keyHint
 
   return (
-    <motion.li variants={optionVariants}>
+    <motion.li variants={optionVariants} className="min-w-0">
       <motion.button
         ref={ref}
         type="button"
@@ -71,7 +72,9 @@ export const AnswerOption = forwardRef<HTMLButtonElement, Props>(function Answer
         >
           {icon}
         </span>
-        <span>{label}</span>
+        <span className="min-w-0 flex-1">
+          <RichText text={label} />
+        </span>
       </motion.button>
     </motion.li>
   )

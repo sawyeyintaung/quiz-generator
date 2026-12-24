@@ -4,6 +4,7 @@ import { ArrowRightIcon, CheckIcon, CloseIcon } from '../../components/icons.tsx
 import { burstFrom } from '../../lib/celebrate.ts'
 import { correctAnswerText, type AnswerValue, type Question } from '../quiz/schema.ts'
 import type { RecordedAnswer } from '../quiz/session.ts'
+import { RichText } from '../quiz/RichText.tsx'
 import { AnswerOption, type OptionStatus } from './AnswerOption.tsx'
 
 type Choice = { value: AnswerValue; label: string; keyHint: string; keys: string[] }
@@ -100,7 +101,7 @@ export function QuestionCard({ question, number, total, answer, isLast, onAnswer
         id={`q-${question.id}`}
         className="font-display mt-3 text-2xl leading-snug font-extrabold tracking-tight sm:text-3xl"
       >
-        {question.prompt}
+        <RichText text={question.prompt} />
       </h2>
 
       <motion.ul
@@ -147,14 +148,18 @@ export function QuestionCard({ question, number, total, answer, isLast, onAnswer
                 >
                   {answer.correct ? <CheckIcon size={18} /> : <CloseIcon size={18} />}
                 </span>
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className={`font-extrabold ${answer.correct ? 'text-correct' : 'text-wrong'}`}>
-                    {answer.correct
-                      ? 'Correct!'
-                      : `Not quite. The answer is: ${correctAnswerText(question)}`}
+                    {answer.correct ? (
+                      'Correct!'
+                    ) : (
+                      <>
+                        Not quite. The answer is: <RichText text={correctAnswerText(question)} />
+                      </>
+                    )}
                   </p>
                   <p className="text-text mt-1 text-sm leading-relaxed sm:text-base">
-                    {question.explanation}
+                    <RichText text={question.explanation} />
                   </p>
                 </div>
               </div>
