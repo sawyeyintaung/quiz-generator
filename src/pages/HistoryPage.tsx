@@ -12,6 +12,7 @@ import {
 } from '../components/icons.tsx'
 import { quizKindLabel, READY_QUIZ_PROVIDER } from '../features/create/pastedQuiz.ts'
 import { CompactQuestionOrderToggle } from '../features/play/QuestionOrderToggle.tsx'
+import { useQuizProgress } from '../features/play/progress.ts'
 import {
   deleteQuiz,
   exportHistory,
@@ -411,6 +412,7 @@ function QuizCard({
   const menuButton = useRef<HTMLButtonElement>(null)
   const menuId = useId()
 
+  const progress = useQuizProgress(quiz.id)
   const missed = missedIds(entry)
   const label = quiz.provider === READY_QUIZ_PROVIDER ? 'Pasted quiz' : originLabel[quiz.origin]
   const bestPct = best ? percent(best) : 0
@@ -606,7 +608,11 @@ function QuizCard({
             className="bg-accent hover:bg-accent-strong flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-[18px] text-sm font-bold text-white lg:flex-none"
           >
             <PlayIcon size={14} />
-            {attempts.length ? 'Play again' : 'Play'}
+            {progress
+              ? `Continue · ${progress.answers.length}/${quiz.questions.length}`
+              : attempts.length
+                ? 'Play again'
+                : 'Play'}
           </button>
           {missed.length > 0 && (
             <button

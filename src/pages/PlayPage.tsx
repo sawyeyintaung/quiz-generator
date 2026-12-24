@@ -20,6 +20,12 @@ import { providers, suggestedReplacement } from '../features/ai/providers.ts'
 import { newId } from '../lib/id.ts'
 import { shuffled } from '../lib/shuffle.ts'
 import { shouldShuffle } from '../features/play/questionOrder.ts'
+import {
+  clearProgress,
+  resumeProgress,
+  saveProgress,
+  subsetKey,
+} from '../features/play/progress.ts'
 import { useDocumentTitle } from '../lib/useDocumentTitle.ts'
 import { decodeQuizFromLink, ShareError } from '../features/share/shareFormat.ts'
 import { demoQuiz } from '../features/quiz/demoQuiz.ts'
@@ -190,28 +196,70 @@ type SessionProps = {
 
 const difficultyLabel = { easy: 'Easy', medium: 'Medium', hard: 'Hard' } as const
 
-function PlaySession({
+/** "Start over" gives the run a new key, so it begins again with fresh state. */
+function PlaySession(props: SessionProps) {
+  const [run, setRun] = useState(0)
+  return <PlayRun key={run} {...props} onRestart={() => setRun((r) => r + 1)} />
+}
+
+function PlayRun({
   quiz,
   questions: given,
   complete,
   total = given.length,
   note,
-}: SessionProps) {
+  onRestart,
+}: SessionProps & { onRestart: () => void }) {
   const navigate = useNavigate()
   useDocumentTitle(quiz.title)
+  // Which run this is: the whole quiz, or a "Retry missed" subset. Each saves its own progress.
+  const [subset] = useState(() => subsetKey(quiz.questions, given))
+  // An unfinished run of these questions, saved earlier in this browser.
+  const [resumed] = useState(() => resumeProgress(quiz.id, given, subset))
   // Chosen once per run. A quiz still being written plays in the order questions arrive.
-  const [order] = useState(() => (complete && shouldShuffle(quiz.id) ? shuffled(given) : undefined))
+  const [order] = useState(() =>
+    resumed
+      ? complete
+        ? resumed.questions
+        : undefined
+      : complete && shouldShuffle(quiz.id)
+        ? shuffled(given)
+        : undefined,
+  )
   const questions = order ?? given
-  const [state, dispatch] = useReducer(sessionReducer, undefined, createSession)
+  const [state, dispatch] = useReducer(
+    sessionReducer,
+    undefined,
+    () => resumed?.session ?? createSession(),
+  )
   // One id per run, so saving the attempt is idempotent (reloads, double effects).
-  const [attemptId] = useState(newId)
+  const [attemptId] = useState(() => resumed?.attemptId ?? newId())
+  const [confirmingRestart, setConfirmingRestart] = useState(false)
   const question = questions[state.index]
   const answer = answerFor(state, question)
   const isLast = complete && state.index === questions.length - 1
   const outOfQuestions = complete && state.index >= questions.length
+  const notes = [
+    resumed &&
+      `Welcome back: you answered ${resumed.session.answers.length} of ${Math.max(total, questions.length)} questions last time.`,
+    note,
+  ].filter(Boolean)
+
+  // Save progress after every answer, so the quiz can be closed and continued later.
+  useEffect(() => {
+    if (state.answers.length === 0 || outOfQuestions) return
+    saveProgress(quiz.id, { questions, subset, session: state, attemptId })
+  }, [quiz.id, questions, subset, state, attemptId, outOfQuestions])
+
+  function restart() {
+    clearProgress(quiz.id, subset)
+    onRestart()
+  }
 
   useEffect(() => {
     if (!outOfQuestions) return
+    // The run is over: its progress is not needed any more.
+    clearProgress(quiz.id, subset)
     // Generation ended while the player was waiting for another question.
     const results: ResultsState = {
       // Save the whole quiz in its written order, not a shuffled run or a retry subset.
@@ -225,6 +273,7 @@ function PlaySession({
     navigate('/results', { state: results, replace: true })
   }, [
     outOfQuestions,
+    subset,
     quiz,
     given,
     questions,
@@ -251,16 +300,48 @@ function PlaySession({
         current={state.index}
         score={score(state)}
         streak={state.streak}
+        onRestart={state.answers.length > 0 ? () => setConfirmingRestart(true) : undefined}
       />
       <AnimatePresence>
-        {note && (
+        {confirmingRestart && (
+          <motion.div
+            key="restart"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="bg-wrong/10 mb-4 flex flex-wrap items-center gap-2 rounded-xl px-4 py-3 text-sm">
+              <span className="mr-auto font-semibold">
+                Start over? Your {state.answers.length} answer
+                {state.answers.length === 1 ? '' : 's'} will be cleared.
+              </span>
+              <button
+                type="button"
+                onClick={restart}
+                className="bg-wrong h-10 rounded-lg px-3.5 font-bold text-white"
+              >
+                Start over
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingRestart(false)}
+                className="text-muted hover:text-text h-10 px-2 font-semibold"
+              >
+                Cancel
+              </button>
+            </div>
+          </motion.div>
+        )}
+        {notes.length > 0 && (
           <motion.p
+            key="note"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             className="bg-brand/10 text-text mb-4 overflow-hidden rounded-xl px-4 py-3 text-sm"
             role="status"
           >
-            {note}
+            {notes.join(' ')}
           </motion.p>
         )}
       </AnimatePresence>

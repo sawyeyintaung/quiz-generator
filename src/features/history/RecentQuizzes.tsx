@@ -1,6 +1,34 @@
 import { Link } from 'react-router'
 import { quizKindLabel } from '../create/pastedQuiz.ts'
-import { useHistory } from './db.ts'
+import { useQuizProgress } from '../play/progress.ts'
+import { useHistory, type HistoryEntry } from './db.ts'
+
+function RecentQuiz({ entry: { quiz, best } }: { entry: HistoryEntry }) {
+  const progress = useQuizProgress(quiz.id)
+  return (
+    <li>
+      <Link
+        to="/play"
+        state={{ quiz }}
+        className="bg-bg hover:bg-brand/10 flex items-center justify-between gap-3 rounded-2xl p-3 transition-colors"
+      >
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-bold">{quiz.title}</span>
+          <span className="text-muted block text-xs">
+            {quiz.questions.length} questions · {quizKindLabel(quiz)}
+          </span>
+        </span>
+        <span className="text-brand shrink-0 text-sm font-bold">
+          {progress
+            ? `Continue ${progress.answers.length}/${quiz.questions.length}`
+            : best
+              ? `Best ${Math.round((best.correct / best.total) * 100)}%`
+              : 'New'}
+        </span>
+      </Link>
+    </li>
+  )
+}
 
 /** "Continue learning": the three most recent quizzes, for the Create page side column. */
 export default function RecentQuizzes() {
@@ -15,24 +43,8 @@ export default function RecentQuizzes() {
       ) : (
         <>
           <ul className="mt-3 space-y-2">
-            {history.slice(0, 3).map(({ quiz, best }) => (
-              <li key={quiz.id}>
-                <Link
-                  to="/play"
-                  state={{ quiz }}
-                  className="bg-bg hover:bg-brand/10 flex items-center justify-between gap-3 rounded-2xl p-3 transition-colors"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-bold">{quiz.title}</span>
-                    <span className="text-muted block text-xs">
-                      {quiz.questions.length} questions · {quizKindLabel(quiz)}
-                    </span>
-                  </span>
-                  <span className="text-brand shrink-0 text-sm font-bold">
-                    {best ? `Best ${Math.round((best.correct / best.total) * 100)}%` : 'New'}
-                  </span>
-                </Link>
-              </li>
+            {history.slice(0, 3).map((entry) => (
+              <RecentQuiz key={entry.quiz.id} entry={entry} />
             ))}
           </ul>
           <Link

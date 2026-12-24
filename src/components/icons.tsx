@@ -110,6 +110,13 @@ export const CloseIcon = (p: IconProps) => (
   </Icon>
 )
 
+export const RestartIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 12a9 9 0 1 0 3-6.7" />
+    <path d="M3 4v5h5" />
+  </Icon>
+)
+
 export const CheckIcon = (p: IconProps) => (
   <Icon strokeWidth={3} {...p}>
     <path d="M5 12.5l4.5 4.5L19 7.5" />

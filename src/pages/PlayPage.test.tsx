@@ -14,6 +14,7 @@ import {
   setQuizShuffle,
   shouldShuffle,
 } from '../features/play/questionOrder.ts'
+import { resumeProgress } from '../features/play/progress.ts'
 import { demoQuiz } from '../features/quiz/demoQuiz.ts'
 import { correctAnswerText } from '../features/quiz/schema.ts'
 
@@ -123,5 +124,74 @@ describe('playing a quiz', () => {
       await screen.findByRole('heading', { name: demoQuiz.questions[0].prompt }),
     ).toBeInTheDocument()
     expect(screen.getByText(/Question 1 of 1 ·/)).toBeInTheDocument()
+  })
+})
+
+describe('saved progress', () => {
+  async function answerFirstTwo(user: ReturnType<typeof userEvent.setup>) {
+    for (const question of demoQuiz.questions.slice(0, 2)) {
+      await screen.findByRole('heading', { name: question.prompt })
+      const label = correctAnswerText(question)
+      await user.click(screen.getByRole('button', { name: new RegExp(`^.?\\s*${label}$`) }))
+      await nextQuestion(user)
+    }
+  }
+
+  it('continues where you left off after closing the quiz', async () => {
+    const user = userEvent.setup()
+    const first = render(
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/play?demo'] })} />,
+    )
+    await answerFirstTwo(user)
+    await screen.findByRole('heading', { name: demoQuiz.questions[2].prompt })
+    first.unmount()
+
+    renderDemo()
+    expect(
+      await screen.findByRole('heading', { name: demoQuiz.questions[2].prompt }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Welcome back: you answered 2 of 8 questions/)).toBeInTheDocument()
+    expect(screen.getByText(/Question 3 of 8 ·/)).toBeInTheDocument()
+    expect(screen.getByText('2', { selector: 'span.tabular-nums' })).toBeInTheDocument()
+  })
+
+  it('starts over after confirming, and forgets the saved run', async () => {
+    const user = userEvent.setup()
+    const first = render(
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/play?demo'] })} />,
+    )
+    expect(screen.queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument()
+    await answerFirstTwo(user)
+
+    await user.click(screen.getByRole('button', { name: 'Start over' }))
+    expect(screen.getByText('Start over? Your 2 answers will be cleared.')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: 'Start over' })[1])
+
+    expect(
+      await screen.findByRole('heading', { name: demoQuiz.questions[0].prompt }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Question 1 of 8 ·/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument()
+    first.unmount()
+
+    // Nothing to continue after starting over.
+    renderDemo()
+    expect(
+      await screen.findByRole('heading', { name: demoQuiz.questions[0].prompt }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Welcome back/)).not.toBeInTheDocument()
+  })
+
+  it('forgets the run once it reaches results', async () => {
+    const user = userEvent.setup()
+    const router = renderDemo()
+    for (const question of demoQuiz.questions) {
+      await screen.findByRole('heading', { name: question.prompt })
+      const label = correctAnswerText(question)
+      await user.click(screen.getByRole('button', { name: new RegExp(`^.?\\s*${label}$`) }))
+      await nextQuestion(user)
+    }
+    await waitFor(() => expect(router.state.location.pathname).toBe('/results'))
+    expect(resumeProgress(demoQuiz.id, demoQuiz.questions, undefined)).toBeUndefined()
   })
 })

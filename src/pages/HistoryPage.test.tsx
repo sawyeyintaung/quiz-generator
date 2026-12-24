@@ -4,7 +4,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { routes } from '../app/routes.tsx'
 import { READY_QUIZ_PROVIDER } from '../features/create/pastedQuiz.ts'
-import { db, saveQuiz } from '../features/history/db.ts'
+import { db, deleteQuiz, saveQuiz } from '../features/history/db.ts'
+import { resumeProgress, saveProgress } from '../features/play/progress.ts'
 import { forgetQuizShuffle, shouldShuffle } from '../features/play/questionOrder.ts'
 import { demoQuiz } from '../features/quiz/demoQuiz.ts'
 import { correctAnswerText, type Quiz } from '../features/quiz/schema.ts'
@@ -158,5 +159,34 @@ describe('history and sharing', () => {
   it('explains a broken share link', async () => {
     renderAt('/play?q=broken')
     expect(await screen.findByRole('alert')).toHaveTextContent(/incomplete or damaged/)
+  })
+})
+
+describe('unfinished quizzes', () => {
+  it('offers to continue, resumes the run, and forgets it when the quiz is deleted', async () => {
+    const saved = { ...quiz, id: 'planets' }
+    await saveQuiz(saved, 'generated')
+    saveProgress(saved.id, {
+      questions: saved.questions,
+      subset: undefined,
+      session: {
+        index: 1,
+        answers: [{ questionId: saved.questions[0].id, value: 1, correct: true }],
+        streak: 1,
+        bestStreak: 1,
+      },
+      attemptId: 'run1',
+    })
+    const user = userEvent.setup()
+    renderAt('/my-quizzes')
+    const card = (await screen.findByRole('heading', { name: /^Planets 101/ })).closest('li')!
+    await user.click(within(card).getByRole('button', { name: 'Continue · 1/2' }))
+    expect(
+      await screen.findByRole('heading', { name: saved.questions[1].prompt }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Question 2 of 2 ·/)).toBeInTheDocument()
+
+    await deleteQuiz(saved.id)
+    expect(resumeProgress(saved.id, saved.questions, undefined)).toBeUndefined()
   })
 })

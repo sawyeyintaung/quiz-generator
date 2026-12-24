@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Link } from 'react-router'
-import { CloseIcon, SparkIcon } from '../../components/icons.tsx'
+import { CloseIcon, RestartIcon, SparkIcon } from '../../components/icons.tsx'
 
 /** Result per question in order: true = right, false = wrong, undefined = not answered yet. */
 export type QuestionResult = boolean | undefined
@@ -12,12 +12,14 @@ type Props = {
   current: number
   score: number
   streak: number
+  /** Shown once there is progress to throw away. */
+  onRestart?: () => void
 }
 
 /** Past this many questions, segments get too thin: show one continuous bar instead. */
 const MAX_SEGMENTS = 30
 
-export function PlayHeader({ title, subtitle, results, current, score, streak }: Props) {
+export function PlayHeader({ title, subtitle, results, current, score, streak, onRestart }: Props) {
   const total = results.length
   const answered = results.filter((r) => r !== undefined).length
   const right = results.filter((r) => r === true).length
@@ -29,7 +31,7 @@ export function PlayHeader({ title, subtitle, results, current, score, streak }:
           <Link
             to="/"
             aria-label="Exit quiz"
-            title="Exit quiz"
+            title="Exit quiz. Your progress is saved."
             className="border-border bg-surface hover:border-brand/50 grid size-10 shrink-0 place-items-center rounded-xl border transition-colors"
           >
             <CloseIcon size={18} />
@@ -42,6 +44,17 @@ export function PlayHeader({ title, subtitle, results, current, score, streak }:
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2 text-sm font-bold">
+          {onRestart && (
+            <button
+              type="button"
+              onClick={onRestart}
+              aria-label="Start over"
+              title="Start over"
+              className="border-border bg-surface hover:border-brand/50 text-muted hover:text-text grid size-9 place-items-center rounded-full border transition-colors"
+            >
+              <RestartIcon size={16} />
+            </button>
+          )}
           <AnimatePresence>
             {streak >= 2 && (
               <motion.span

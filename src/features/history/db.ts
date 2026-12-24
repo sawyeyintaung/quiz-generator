@@ -2,6 +2,7 @@ import { Dexie, type EntityTable } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { z } from 'zod'
 import type { GenerationRequest } from '../generate/types.ts'
+import { forgetQuizProgress } from '../play/progress.ts'
 import { forgetQuizShuffle } from '../play/questionOrder.ts'
 import { quizSchema, type AnswerValue, type Quiz } from '../quiz/schema.ts'
 
@@ -119,6 +120,7 @@ export async function deleteQuiz(id: string) {
     }
   })
   forgetQuizShuffle(id)
+  forgetQuizProgress(id)
 }
 
 export type HistoryEntry = {

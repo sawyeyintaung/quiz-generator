@@ -2,9 +2,12 @@ import 'fake-indexeddb/auto'
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+import { resetProgressForTests } from '../features/play/progress.ts'
 
 afterEach(() => {
   cleanup()
+  // A half-played quiz would otherwise resume in the next test.
+  resetProgressForTests()
 })
 
 // Confetti needs a real canvas; tests only care that the UI flow works.
